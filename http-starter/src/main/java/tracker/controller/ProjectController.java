@@ -1,4 +1,4 @@
-package tracker;
+package tracker.controller;
 
 import java.util.List;
 
@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import tracker.model.Project;
+import tracker.service.TrackerService;
+
 @RestController
 @RequestMapping("/projects")
 public class ProjectController {
@@ -22,7 +27,7 @@ public class ProjectController {
     }
 
     @PostMapping
-    public ResponseEntity<Project> createProject(@RequestBody ProjectRequest request) {
+    public ResponseEntity<Project> createProject(@Valid @RequestBody ProjectRequest request) {
         Project project = service.createProject(request.name());
         return ResponseEntity.status(201).body(project);
     }
@@ -38,7 +43,9 @@ public class ProjectController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Project> updateProject(@PathVariable String id, @RequestBody ProjectRequest request) {
+    public ResponseEntity<Project> updateProject(
+            @PathVariable String id, 
+            @Valid @RequestBody ProjectRequest request) {
         return ResponseEntity.ok(service.updateProject(id, request.name()));
     }
 
@@ -48,5 +55,5 @@ public class ProjectController {
         return ResponseEntity.noContent().build();
     }
 
-    public record ProjectRequest(String name) {}
+    public record ProjectRequest(@NotBlank String name) {}
 }

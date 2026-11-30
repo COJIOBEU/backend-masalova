@@ -1,3 +1,4 @@
+
 package tracker;
 
 import java.util.List;
@@ -8,21 +9,28 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import tracker.exception.TrackerNotFoundException;
+import tracker.model.Project;
+import tracker.model.Task;
+import tracker.repository.impl.InMemoryProjectRepository;
+import tracker.repository.impl.InMemoryTaskRepository;
+import tracker.service.TrackerService;
+
 class TrackerServiceTest {
 
     private TrackerService service;
 
     @BeforeEach
     void setUp() {
-        service = new TrackerService();
+        service = new TrackerService(
+                new InMemoryProjectRepository(),
+                new InMemoryTaskRepository()
+        );
     }
 
     @Test
     void shouldCreateProjectSuccessfully() {
-        System.out.println("Creating project");
         Project project = service.createProject("Test Project");
-
-        System.out.println("Project created. Name: " + project.getName() + ", ID: " + project.getId());
 
         assertNotNull(project);
         assertEquals("Test Project", project.getName());
@@ -31,69 +39,82 @@ class TrackerServiceTest {
 
     @Test
     void shouldThrowExceptionWhenProjectNameIsEmpty() {
-        System.out.println("Validating empty name");
-        
-        IllegalArgumentException exception = assertThrows(
+        assertThrows(
                 IllegalArgumentException.class,
                 () -> service.createProject("   ")
         );
-
-        System.out.println("Error message: " + exception.getMessage());
-        assertNotNull(exception.getMessage());
     }
 
     @Test
     void shouldCreateTaskSuccessfully() {
-        System.out.println("Creating task");
         Project project = service.createProject("Project for Task");
-        System.out.println("Project created with ID: " + project.getId());
-        
+
         Task task = service.createTask(
-                "Fix bug", 
-                project.getId(), 
-                "BugTask", 
-                "High", 
+                "Fix bug",
+                project.getId(),
+                "BugTask",
+                "High",
                 5
         );
 
-        System.out.println("Task created. Title: " + task.getTitle() + ", Type: " + task.getType());
-        
         assertNotNull(task);
         assertEquals("Fix bug", task.getTitle());
         assertEquals(project.getId(), task.getProjectId());
+        assertEquals("BugTask", task.getType());
     }
 
     @Test
     void shouldThrowExceptionWhenCompletingNonExistentTask() {
-        System.out.println("Completing non-existent task");
-        
-        IllegalArgumentException exception = assertThrows(
-                IllegalArgumentException.class,
+        assertThrows(
+                TrackerNotFoundException.class,
                 () -> service.completeTask("fake-id-123")
         );
-
-        System.out.println("Error message: " + exception.getMessage());
-        assertNotNull(exception.getMessage());
     }
 
     @Test
     void shouldReturnTasksFilteredByProjectId() {
-        System.out.println("Filtering tasks");
         Project project1 = service.createProject("Project 1");
         Project project2 = service.createProject("Project 2");
 
-        service.createTask("Task 1", project1.getId(), "BugTask", "Low", 1);
-        service.createTask("Task 2", project2.getId(), "FeatureTask", "Medium", 3);
-        service.createTask("Task 3", project1.getId(), "BugTask", "High", 2);
+        service.createTask(
+                "Task 1",
+                project1.getId(),
+                "BugTask",
+                "Low",
+                null
+        );
 
-        List<Task> tasksForProject1 = service.getTasks(project1.getId(), null, null);
+        service.createTask(
+                "Task 2",
+                project2.getId(),
+                "FeatureTask",
+                null,
+                3
+        );
 
-        System.out.println("Tasks found for Project 1: " + tasksForProject1.size());
-        
-        for (Task t : tasksForProject1) {
-            System.out.println(" - " + t.getTitle());
-        }
+        service.createTask(
+                "Task 3",
+                project1.getId(),
+                "BugTask",
+                "High",
+                null
+        );
+
+        List<Task> tasksForProject1 =
+                service.getTasks(project1.getId(), null, null);
 
         assertEquals(2, tasksForProject1.size());
+
+        for (Task task : tasksForProject1) {
+            assertEquals(project1.getId(), task.getProjectId());
+        }
+    }
+
+    @Test
+    void shouldThrowExceptionWhenFilteringByUnknownStatus() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.getTasks(null, null, "UNKNOWN")
+        );
     }
 }

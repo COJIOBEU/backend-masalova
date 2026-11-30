@@ -1,26 +1,395 @@
-Создаем проект (Скопируй полученный id как ВАШ_PROJECT_ID)
-curl.exe --% -X POST http://localhost:8080/projects -H "Content-Type: application/json" -d "{\"name\": \"Spring Boot Project\"}"
+# Проверка API трекера с помощью curl
 
-Создаем Задачу 1 (Баг) (Скопируй её id как ВАШ_TASK_1_ID)
-curl.exe --% -X POST http://localhost:8080/tasks -H "Content-Type: application/json" -d "{\"title\": \"Fix Login Bug\", \"projectId\": \"ВАШ_PROJECT_ID\", \"type\": \"BugTask\", \"severity\": \"High\", \"storyPoints\": 5}"
+Все команды предназначены для **PowerShell**.
 
-Создаем Задачу 2 (Фича, останется незавершенной) (Скопируй её id как ВАШ_TASK_2_ID)
-curl.exe --% -X POST http://localhost:8080/tasks -H "Content-Type: application/json" -d "{\"title\": \"Add Dark Mode\", \"projectId\": \"ВАШ_PROJECT_ID\", \"type\": \"FeatureTask\", \"severity\": \"Low\", \"storyPoints\": 3}"
+Перед началом:
+1. Запустите приложение через VS Code.
+2. Выполняйте команды в терминале PowerShell.
+3. После создания проекта и задач копируйте их ID из ответов сервера.
+4. Вместо `PROJECT_ID`, `TASK_1_ID`, `TASK_2_ID`, `TASK_3_ID` подставляйте реальные ID.
 
-Смотрим список всех задач (Должны быть видны обе)
-curl.exe --% -X GET http://localhost:8080/tasks
+Для запросов с JSON используется передача через конвейер PowerShell и `--data-binary "@-"`. Создавать дополнительные файлы не нужно.
 
-Завершаем Задачу 1
-curl.exe --% -X POST http://localhost:8080/tasks/ВАШ_TASK_1_ID/complete
+---
 
-Удаляем Задачу 2 (незавершенную) (Ожидаем 204 No Content, пустой ответ)
-curl.exe --% -X DELETE http://localhost:8080/tasks/ВАШ_TASK_2_ID
+# Основные сценарии
 
-Фильтруем задачи (Должна остаться только Задача 1 типа BugTask, Задача 2 удалена)
-curl.exe --% -X GET http://localhost:8080/tasks?type=BugTask
+## 1. Создание проекта
 
-Негативный тест - завершение несуществующей задачи (Ожидаем 409 Conflict)
-curl.exe --% -X POST http://localhost:8080/tasks/fake-id-123/complete
+**Ожидаемый результат: 201 Created**
 
-Негативный тест - создание проекта с пустым именем (Ожидаем 400 Bad Request)
-curl.exe --% -X POST http://localhost:8080/projects -H "Content-Type: application/json" -d "{\"name\": \"   \"}"
+```powershell
+'{"name":"Test Project"}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID проекта и используйте его далее вместо `PROJECT_ID`.
+
+## 2. Создание BugTask
+
+**Ожидаемый результат: 201 Created**
+
+```powershell
+'{"title":"Fix login bug","projectId":"PROJECT_ID","type":"BugTask","severity":"High"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID задачи вместо `TASK_1_ID`.
+
+## 3. Создание FeatureTask
+
+**Ожидаемый результат: 201 Created**
+
+```powershell
+'{"title":"Add search feature","projectId":"PROJECT_ID","type":"FeatureTask","storyPoints":5}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID задачи вместо `TASK_2_ID`.
+
+## 4. Создание ещё одной BugTask
+
+**Ожидаемый результат: 201 Created**
+
+```powershell
+'{"title":"Fix logout bug","projectId":"PROJECT_ID","type":"BugTask","severity":"Low"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID задачи вместо `TASK_3_ID`.
+
+## 5. Получение списка проектов
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i http://localhost:8080/projects
+```
+
+## 6. Получение проекта по ID
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i http://localhost:8080/projects/PROJECT_ID
+```
+
+## 7. Получение списка всех задач
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i http://localhost:8080/tasks
+```
+
+В списке должны быть три созданные задачи.
+
+## 8. Получение задачи по ID
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i http://localhost:8080/tasks/TASK_1_ID
+```
+
+## 9. Фильтрация задач по проекту
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?projectId=PROJECT_ID"
+```
+
+## 10. Фильтрация задач по типу
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?type=BugTask"
+```
+
+## 11. Фильтрация задач по статусу
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?status=OPEN"
+```
+
+## 12. Изменение проекта
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+'{"name":"Updated Test Project"}' | curl.exe -i -X PUT http://localhost:8080/projects/PROJECT_ID -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 13. Изменение BugTask
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+'{"title":"Fix login bug updated","severity":"Critical"}' | curl.exe -i -X PUT http://localhost:8080/tasks/TASK_1_ID -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 14. Изменение FeatureTask
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+'{"title":"Add advanced search","storyPoints":8}' | curl.exe -i -X PUT http://localhost:8080/tasks/TASK_2_ID -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 15. Удаление проекта, в котором есть незавершённые задачи
+
+**Ожидаемый результат: 409 Conflict**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/projects/PROJECT_ID
+```
+
+Проект не должен удалиться, пока в нём есть незавершённые задачи.
+
+## 16. Удаление третьей незавершённой задачи
+
+**Ожидаемый результат: 204 No Content**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/tasks/TASK_3_ID
+```
+
+## 17. Завершение BugTask
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_1_ID/complete
+```
+
+Статус задачи должен измениться на `DONE`.
+
+## 18. Повторное завершение BugTask
+
+**Ожидаемый результат: 409 Conflict**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_1_ID/complete
+```
+
+## 19. Перевод FeatureTask из OPEN в IN_PROGRESS
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_2_ID/complete
+```
+
+## 20. Перевод FeatureTask из IN_PROGRESS в TESTING
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_2_ID/complete
+```
+
+## 21. Отклонение FeatureTask из TESTING в IN_PROGRESS
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_2_ID/reject
+```
+
+## 22. Повторный перевод FeatureTask в TESTING
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_2_ID/complete
+```
+
+## 23. Завершение FeatureTask
+
+**Ожидаемый результат: 200 OK**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/TASK_2_ID/complete
+```
+
+Статус задачи должен измениться на `DONE`.
+
+## 24. Удаление завершённой BugTask
+
+**Ожидаемый результат: 409 Conflict**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/tasks/TASK_1_ID
+```
+
+## 25. Удаление проекта после завершения всех задач
+
+**Ожидаемый результат: 204 No Content**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/projects/PROJECT_ID
+```
+
+К этому моменту третья задача удалена, а первые две завершены.
+
+---
+
+# Проверка ошибочных сценариев
+
+## 26. Создание проекта с пустым названием
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{"name":"   "}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 27. Создание проекта без обязательного поля name
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 28. Отправка некорректного JSON при создании проекта
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{"name":' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 29. Создание задачи без обязательного поля title
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{"projectId":"PROJECT_ID","type":"BugTask","severity":"High"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 30. Создание задачи с неизвестным типом
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{"title":"Unknown task","projectId":"PROJECT_ID","type":"UnknownTask"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Используется существующий проект, чтобы сервис дошёл до проверки типа задачи.
+
+## 31. Создание BugTask без обязательного поля severity
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{"title":"Bug without severity","projectId":"PROJECT_ID","type":"BugTask"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 32. Создание FeatureTask с нулевым количеством storyPoints
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+'{"title":"Feature with zero points","projectId":"PROJECT_ID","type":"FeatureTask","storyPoints":0}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 33. Создание задачи в несуществующем проекте
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+'{"title":"Task in missing project","projectId":"fake-project","type":"BugTask","severity":"Low"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 34. Получение несуществующего проекта
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+curl.exe -i http://localhost:8080/projects/fake-project
+```
+
+## 35. Получение несуществующей задачи
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+curl.exe -i http://localhost:8080/tasks/fake-task
+```
+
+## 36. Завершение несуществующей задачи
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/fake-task/complete
+```
+
+## 37. Удаление несуществующей задачи
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/tasks/fake-task
+```
+
+## 38. Изменение несуществующего проекта
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+'{"name":"Updated project"}' | curl.exe -i -X PUT http://localhost:8080/projects/fake-project -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 39. Изменение несуществующей задачи
+
+**Ожидаемый результат: 404 Not Found**
+
+```powershell
+'{"title":"Updated task"}' | curl.exe -i -X PUT http://localhost:8080/tasks/fake-task -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 40. Фильтрация по неизвестному статусу
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?status=UNKNOWN"
+```
+
+В `TrackerService.getTasks()` должна быть реализована проверка допустимых значений `TaskStatus`.
+
+## 41. Передача неизвестного query-параметра
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?unknown=value"
+```
+
+## 42. Повторная передача одного query-параметра
+
+**Ожидаемый результат: 400 Bad Request**
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?status=OPEN&status=DONE"
+```
+
+## 43. Отправка слишком большого тела запроса
+
+**Ожидаемый результат: 413 Payload Too Large**
+
+Формируем большой JSON прямо в памяти PowerShell, без создания файла:
+
+```powershell
+$body = '{"name":"' + ('A' * 1100000) + '"}'
+```
+
+Отправляем его:
+
+```powershell
+$body | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Фильтр `RequestSizeFilter` должен отклонить запрос и вернуть статус `413 Payload Too Large`.
