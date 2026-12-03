@@ -68,8 +68,6 @@ public class TrackerService {
     public void deleteProject(String projectId) {
         Project project = getProject(projectId);
 
-        // Check the actual tasks as well as the counter. This protects the
-        // project/task relationship even if the counter was inconsistent.
         List<Task> projectTasks = taskRepository.findAll().stream()
                 .filter(task -> projectId.equals(task.getProjectId()))
                 .toList();
@@ -83,8 +81,6 @@ public class TrackerService {
 
         project.validateCanBeDeleted();
 
-        // Completed tasks are removed together with the project so that
-        // no task is left referencing a project that no longer exists.
         for (Task task : projectTasks) {
             taskRepository.deleteById(task.getId());
         }
@@ -226,8 +222,6 @@ public class TrackerService {
             );
         }
 
-        // Validate every supplied value before changing the task.
-        // This keeps the operation atomic if one of the values is invalid.
         if (title != null && title.isBlank()) {
             throw new IllegalArgumentException(
                     "Название задачи не может быть пустым"
@@ -262,7 +256,6 @@ public class TrackerService {
             );
         }
 
-        // All validation has passed; mutations can now be applied.
         if (title != null) {
             task.setTitle(title);
         }
