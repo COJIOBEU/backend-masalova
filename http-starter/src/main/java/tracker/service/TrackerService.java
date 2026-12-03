@@ -68,7 +68,27 @@ public class TrackerService {
     public void deleteProject(String projectId) {
         Project project = getProject(projectId);
 
+        // Check the actual tasks as well as the counter. This protects the
+        // project/task relationship even if the counter was inconsistent.
+        List<Task> projectTasks = taskRepository.findAll().stream()
+                .filter(task -> projectId.equals(task.getProjectId()))
+                .toList();
+
+        if (projectTasks.stream().anyMatch(
+                task -> task.getStatus() != TaskStatus.DONE)) {
+            throw new IllegalStateException(
+                    "Нельзя удалить проект с открытыми задачами"
+            );
+        }
+
         project.validateCanBeDeleted();
+
+        // Completed tasks are removed together with the project so that
+        // no task is left referencing a project that no longer exists.
+        for (Task task : projectTasks) {
+            taskRepository.deleteById(task.getId());
+        }
+
         projectRepository.deleteById(projectId);
     }
 
@@ -206,6 +226,8 @@ public class TrackerService {
             );
         }
 
+        // Validate every supplied value before changing the task.
+        // This keeps the operation atomic if one of the values is invalid.
         if (title != null && title.isBlank()) {
             throw new IllegalArgumentException(
                     "Название задачи не может быть пустым"
@@ -218,34 +240,39 @@ public class TrackerService {
                         "Для BugTask нельзя изменять storyPoints"
                 );
             }
-
-            if (title != null) {
-                task.setTitle(title);
+            if (severity != null && severity.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Для бага нужно указать severity"
+                );
             }
-
-            if (severity != null) {
-                ((BugTask) task).setSeverity(severity);
-            }
-
         } else if (task instanceof FeatureTask) {
             if (severity != null) {
                 throw new IllegalArgumentException(
                         "Для FeatureTask нельзя изменять severity"
                 );
             }
-
-            if (title != null) {
-                task.setTitle(title);
+            if (storyPoints != null && storyPoints <= 0) {
+                throw new IllegalArgumentException(
+                        "Для фичи нужно указать storyPoints > 0"
+                );
             }
-
-            if (storyPoints != null) {
-                ((FeatureTask) task).setStoryPoints(storyPoints);
-            }
-
         } else {
             throw new IllegalArgumentException(
                     "Неизвестный тип задачи"
             );
+        }
+
+        // All validation has passed; mutations can now be applied.
+        if (title != null) {
+            task.setTitle(title);
+        }
+
+        if (task instanceof BugTask bugTask && severity != null) {
+            bugTask.setSeverity(severity);
+        }
+
+        if (task instanceof FeatureTask featureTask && storyPoints != null) {
+            featureTask.setStoryPoints(storyPoints);
         }
 
         taskRepository.save(task);
@@ -260,6 +287,17 @@ public class TrackerService {
         }
 
         Project project = getProject(task.getProjectId());
+
+        boolean willBecomeDone = task instanceof BugTask
+                || (task instanceof FeatureTask
+                && task.getStatus() == TaskStatus.TESTING);
+
+        if (willBecomeDone && project.getOpenTasksCount() <= 0) {
+            throw new IllegalStateException(
+                    "Счётчик открытых задач проекта уже равен нулю"
+            );
+        }
+
         task.onComplete();
 
         if (task.getStatus() == TaskStatus.DONE) {
