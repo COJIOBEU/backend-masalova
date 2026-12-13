@@ -1,11 +1,14 @@
+
 package tracker.controller;
 
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,25 +36,32 @@ public class TaskController {
     }
 
     @PostMapping
-    public ResponseEntity<Task> createTask(@Valid @RequestBody TaskRequest request) {
+    public ResponseEntity<TaskResponse> createTask(
+            @Valid @RequestBody TaskRequest request) {
+
         Task task = service.createTask(
                 request.title(),
                 request.projectId(),
                 request.type(),
                 request.severity(),
-                request.storyPoints()
+                request.storyPoints(),
+                request.description()
         );
-        return ResponseEntity.status(201).body(task);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.getTaskResponse(task.getId()));
     }
 
     @GetMapping
-    public ResponseEntity<List<Task>> getTasks(
+    public ResponseEntity<List<TaskResponse>> getTasks(
             @RequestParam(required = false) String projectId,
             @RequestParam(required = false) String type,
-            @RequestParam(required = false) String status, 
+            @RequestParam(required = false) String status,
             HttpServletRequest request) {
 
-        Set<String> allowedParams = Set.of("projectId", "type", "status");
+        Set<String> allowedParams = Set.of(
+                "projectId", "type", "status"
+        );
 
         for (String param : request.getParameterMap().keySet()) {
             if (!allowedParams.contains(param)) {
@@ -64,40 +74,55 @@ public class TaskController {
 
             if (values.length > 1) {
                 throw new IllegalArgumentException(
-                        "Параметр нельзя передавать несколько раз: %s".formatted(param)
+                        "Параметр нельзя передавать несколько раз: %s"
+                                .formatted(param)
                 );
             }
         }
 
-        return ResponseEntity.ok(service.getTasks(projectId, type, status));
+        return ResponseEntity.ok(
+                service.getTaskResponses(projectId, type, status)
+        );
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable String id) {
-        return ResponseEntity.ok(service.getTask(id));
+    public ResponseEntity<TaskResponse> getTaskById(
+            @PathVariable String id) {
+
+        return ResponseEntity.ok(service.getTaskResponse(id));
     }
 
     @PostMapping("/{id}/complete")
-    public ResponseEntity<Task> completeTask(@PathVariable String id) {
-        return ResponseEntity.ok(service.completeTask(id));
+    public ResponseEntity<TaskResponse> completeTask(
+            @PathVariable String id) {
+
+        service.completeTask(id);
+        return ResponseEntity.ok(service.getTaskResponse(id));
     }
 
     @PostMapping("/{id}/reject")
-    public ResponseEntity<Task> rejectTask(@PathVariable String id) {
-        return ResponseEntity.ok(service.rejectTask(id));
+    public ResponseEntity<TaskResponse> rejectTask(
+            @PathVariable String id) {
+
+        service.rejectTask(id);
+        return ResponseEntity.ok(service.getTaskResponse(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(
-        @PathVariable String id, 
-        @Valid @RequestBody TaskUpdateRequest request) {
-            return ResponseEntity.ok(service.updateTask(
-                id, 
-                request.title(), 
-                request.severity(), 
-                request.storyPoints()
-            ));
-        }
+    public ResponseEntity<TaskResponse> updateTask(
+            @PathVariable String id,
+            @Valid @RequestBody TaskUpdateRequest request) {
+
+        service.updateTask(
+                id,
+                request.title(),
+                request.severity(),
+                request.storyPoints(),
+                request.description()
+        );
+
+        return ResponseEntity.ok(service.getTaskResponse(id));
+    }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(@PathVariable String id) {
@@ -105,17 +130,31 @@ public class TaskController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{taskId}/project")
+    public ResponseEntity<TaskResponse> moveTask(
+            @PathVariable String taskId,
+            @Valid @RequestBody TaskMoveRequest request) {
+
+        service.moveTask(taskId, request.projectId());
+
+        return ResponseEntity.ok(service.getTaskResponse(taskId));
+    }
+
     public record TaskRequest(
             @NotBlank String title,
             @NotBlank String projectId,
             @NotBlank String type,
             String severity,
-            @Min(1) Integer storyPoints
-    ) {}
+            @Min(1) Integer storyPoints,
+            String description
+    ) {
+    }
 
     public record TaskUpdateRequest(
             @Pattern(regexp = ".*\\S.*") String title,
             @Pattern(regexp = ".*\\S.*") String severity,
-            @Min(1) Integer storyPoints
-    ) {}
+            @Min(1) Integer storyPoints,
+            String description
+    ) {
+    }
 }

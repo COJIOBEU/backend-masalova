@@ -1,12 +1,39 @@
 package tracker.model;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "projects")
 public class Project {
+
+    @Id
+    @Column(name = "id", length = 36)
     private String id;
+
+    @Column(name = "name", nullable = false)
     private String name;
+
+    @Column(name = "is_active", nullable = false)
     private boolean isActive;
+
+    @Column(name = "open_tasks_count", nullable = false)
     private int openTasksCount;
+
+    @OneToMany(mappedBy = "project")
+    private List<Task> tasks = new ArrayList<>();
+
+    protected Project(){
+    }
 
     public Project(String name) {
         this.id = UUID.randomUUID().toString();
@@ -16,7 +43,6 @@ public class Project {
     }
 
     public String getId() { return id; }
-    public void setId(String id) { this.id = id; }
 
     public String getName() { return name; }
     public void setName(String name) { 
@@ -52,5 +78,20 @@ public class Project {
         if (openTasksCount > 0) {
             throw new IllegalStateException("Нельзя удалить проект с открытыми задачами");
         }
+    }
+
+    public void addTask(Task task) {
+        if (!tasks.contains(task)) {
+            tasks.add(task);
+        }
+    }
+
+    public void removeTask(Task task) {
+        tasks.remove(task);
+    }
+
+    @JsonIgnore
+    public List<Task> getTasks() {
+        return tasks;
     }
 }

@@ -1,10 +1,20 @@
 package tracker.model;
 
-public class FeatureTask extends Task implements Rejectable{
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+
+@Entity
+@DiscriminatorValue("FeatureTask")
+public class FeatureTask extends Task implements Rejectable {
+    @Column(name = "story_points")
     private int storyPoints;
 
-    public FeatureTask(String title, String projectId, int storyPoints) {
-        super(title, projectId);
+    protected FeatureTask() {
+    }
+
+    public FeatureTask(String title, Project project, int storyPoints) {
+        super(title, project);
         setStoryPoints(storyPoints);
     }
 

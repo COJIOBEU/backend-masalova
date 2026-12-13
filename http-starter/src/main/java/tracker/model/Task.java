@@ -2,20 +2,48 @@ package tracker.model;
 
 import java.util.UUID;
 
-public abstract class Task {
-    protected String id;
-    protected String title;
-    protected TaskStatus status;
-    protected String projectId;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
-    public Task(String title, String projectId) {
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "tasks")
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(
+    name = "task_type",
+    discriminatorType = DiscriminatorType.STRING,
+    length = 30
+)
+public abstract class Task {
+
+    @Id
+    @Column(name = "id", length = 36)
+    protected String id;
+
+    @Column(name = "title", nullable = false)
+    protected String title;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 30)
+    protected TaskStatus status;
+
+    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
+    protected String description = "";
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "project_id", nullable = false)
+    protected Project project;
+
+    protected Task() {
+    }
+
+    public Task(String title, Project project) {
         this.id = UUID.randomUUID().toString();
         setTitle(title);
         this.status = TaskStatus.OPEN;
-        setProjectId(projectId);
+        setProject(project);
+        this.description = "";
     }
-
-    public Task() {}
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -38,14 +66,31 @@ public abstract class Task {
         this.status = status;
     }
 
-    public String getProjectId() { return projectId; }
-    public void setProjectId(String projectId) {
-        if (projectId == null || projectId.isBlank()) {
+    public String getDescription() { return description;}
+    public void setDescription(String description) {
+        this.description = description == null ? "" : description;
+    }
+
+    public String getProjectId() { 
+        return project == null ? null : project.getId(); 
+    }
+    public void setProject(Project project) {
+        if (project == null) {
             throw new IllegalArgumentException(
                 "ID проекта не может быть пустым"
             );
         }
-        this.projectId = projectId;
+        if (this.project != null){
+            this.project.removeTask(this);
+        }
+
+        this.project = project;
+        project.addTask(this);
+    }
+
+    @JsonIgnore
+    public Project getProject() {
+        return project;
     }
 
     public abstract void onComplete();

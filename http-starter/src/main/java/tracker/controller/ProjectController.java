@@ -1,8 +1,9 @@
+
 package tracker.controller;
 
 import java.util.List;
 
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,50 +11,69 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import tracker.model.Project;
 import tracker.service.TrackerService;
 
 @RestController
 @RequestMapping("/projects")
 public class ProjectController {
+
     private final TrackerService service;
 
     public ProjectController(TrackerService service) {
         this.service = service;
     }
 
+    public record CreateProjectRequest(
+            @NotBlank(message = "Название проекта не может быть пустым")
+            String name
+    ) {
+    }
+
+    public record UpdateProjectRequest(
+            @NotBlank(message = "Название проекта не может быть пустым")
+            String name
+    ) {
+    }
+
     @PostMapping
-    public ResponseEntity<Project> createProject(@Valid @RequestBody ProjectRequest request) {
-        Project project = service.createProject(request.name());
-        return ResponseEntity.status(201).body(project);
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProjectResponse createProject(
+            @Valid @RequestBody CreateProjectRequest request) {
+
+        return service.createProjectResponse(request.name());
     }
 
     @GetMapping
-    public ResponseEntity<List<Project>> getProjects() {
-        return ResponseEntity.ok(service.getProjects());
+    public List<ProjectResponse> getProjects() {
+        return service.getProjectResponses();
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Project> getProjectById(@PathVariable String id) {
-        return ResponseEntity.ok(service.getProject(id));
+    @GetMapping("/{projectId}")
+    public ProjectResponse getProject(
+            @PathVariable String projectId) {
+
+        return service.getProjectResponse(projectId);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Project> updateProject(
-            @PathVariable String id, 
-            @Valid @RequestBody ProjectRequest request) {
-        return ResponseEntity.ok(service.updateProject(id, request.name()));
+    @PutMapping("/{projectId}")
+    public ProjectResponse updateProject(
+            @PathVariable String projectId,
+            @Valid @RequestBody UpdateProjectRequest request) {
+
+        return service.updateProjectResponse(
+                projectId,
+                request.name()
+        );
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProject(@PathVariable String id) {
-        service.deleteProject(id);
-        return ResponseEntity.noContent().build();
+    @DeleteMapping("/{projectId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProject(@PathVariable String projectId) {
+        service.deleteProject(projectId);
     }
-
-    public record ProjectRequest(@NotBlank String name) {}
 }
