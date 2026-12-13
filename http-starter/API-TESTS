@@ -1,0 +1,520 @@
+# API-TESTS — Лабораторная работа 3
+# Часть 1. Основные операции API
+
+## 1. Создание проекта
+
+Ожидаемый результат: `201 Created`.
+
+```powershell
+'{"name":"Test Project"}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID созданного проекта:
+
+```powershell
+$projectId = "ВСТАВЬТЕ_ID_ПРОЕКТА"
+```
+
+## 2. Создание BugTask
+
+Ожидаемый результат: `201 Created`.
+
+```powershell
+@{title="Fix login bug"; projectId=$projectId; type="BugTask"; severity="High"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID задачи:
+
+```powershell
+$task1Id = "ВСТАВЬТЕ_ID_ЗАДАЧИ"
+```
+
+## 3. Создание FeatureTask
+
+Ожидаемый результат: `201 Created`.
+
+```powershell
+@{title="Add search feature"; projectId=$projectId; type="FeatureTask"; storyPoints=5} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID задачи:
+
+```powershell
+$task2Id = "ВСТАВЬТЕ_ID_ЗАДАЧИ"
+```
+
+## 4. Создание ещё одной BugTask
+
+Ожидаемый результат: `201 Created`.
+
+```powershell
+@{title="Fix logout bug"; projectId=$projectId; type="BugTask"; severity="Low"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Скопируйте ID задачи:
+
+```powershell
+$task3Id = "ВСТАВЬТЕ_ID_ЗАДАЧИ"
+```
+
+## 5. Получение списка проектов
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i http://localhost:8080/projects
+```
+
+## 6. Получение проекта по ID
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/projects/$projectId"
+```
+
+## 7. Получение списка всех задач
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i http://localhost:8080/tasks
+```
+
+## 8. Получение задачи по ID
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks/$task1Id"
+```
+
+## 9. Фильтрация задач по проекту
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?projectId=$projectId"
+```
+
+## 10. Фильтрация задач по типу
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?type=BugTask"
+```
+
+## 11. Фильтрация задач по статусу
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?status=OPEN"
+```
+
+## 12. Изменение проекта
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+'{"name":"Updated Test Project"}' | curl.exe -i -X PUT "http://localhost:8080/projects/$projectId" -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 13. Изменение BugTask
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+'{"title":"Fix login bug updated","severity":"Critical"}' | curl.exe -i -X PUT "http://localhost:8080/tasks/$task1Id" -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 14. Изменение FeatureTask
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+'{"title":"Add advanced search","storyPoints":8}' | curl.exe -i -X PUT "http://localhost:8080/tasks/$task2Id" -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 15. Удаление проекта, в котором есть незавершённые задачи
+
+Ожидаемый результат: `409 Conflict`.
+
+```powershell
+curl.exe -i -X DELETE "http://localhost:8080/projects/$projectId"
+```
+
+## 16. Удаление третьей незавершённой задачи
+
+Ожидаемый результат: `204 No Content`.
+
+```powershell
+curl.exe -i -X DELETE "http://localhost:8080/tasks/$task3Id"
+```
+
+## 17. Завершение BugTask
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task1Id/complete"
+```
+
+## 18. Повторное завершение BugTask
+
+Ожидаемый результат: `409 Conflict`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task1Id/complete"
+```
+
+## 19. Перевод FeatureTask из OPEN в IN_PROGRESS
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task2Id/complete"
+```
+
+## 20. Перевод FeatureTask из IN_PROGRESS в TESTING
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task2Id/complete"
+```
+
+## 21. Отклонение FeatureTask из TESTING в IN_PROGRESS
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task2Id/reject"
+```
+
+## 22. Повторный перевод FeatureTask в TESTING
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task2Id/complete"
+```
+
+## 23. Завершение FeatureTask
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i -X POST "http://localhost:8080/tasks/$task2Id/complete"
+```
+
+## 24. Удаление завершённой BugTask
+
+Ожидаемый результат: `409 Conflict`.
+
+```powershell
+curl.exe -i -X DELETE "http://localhost:8080/tasks/$task1Id"
+```
+
+# Часть 2. Проверки обработки ошибок
+
+## 25. Создание проекта с пустым названием
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+'{"name":"   "}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 26. Создание проекта без обязательного поля name
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+'{}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 27. Отправка некорректного JSON при создании проекта
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+'{"name":' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 28. Создание задачи без обязательного поля title
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+@{projectId=$projectId; type="BugTask"; severity="High"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 29. Создание задачи с неизвестным типом
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+@{title="Unknown task"; projectId=$projectId; type="UnknownTask"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 30. Создание BugTask без обязательного поля severity
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+@{title="Bug without severity"; projectId=$projectId; type="BugTask"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 31. Создание FeatureTask с нулевым количеством storyPoints
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+@{title="Feature with zero points"; projectId=$projectId; type="FeatureTask"; storyPoints=0} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 32. Создание задачи в несуществующем проекте
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+'{"title":"Task in missing project","projectId":"fake-project","type":"BugTask","severity":"Low"}' | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 33. Получение несуществующего проекта
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+curl.exe -i http://localhost:8080/projects/fake-project
+```
+
+## 34. Получение несуществующей задачи
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+curl.exe -i http://localhost:8080/tasks/fake-task
+```
+
+## 35. Завершение несуществующей задачи
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/tasks/fake-task/complete
+```
+
+## 36. Удаление несуществующей задачи
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/tasks/fake-task
+```
+
+## 37. Изменение несуществующего проекта
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+'{"name":"Updated project"}' | curl.exe -i -X PUT http://localhost:8080/projects/fake-project -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 38. Изменение несуществующей задачи
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+'{"title":"Updated task"}' | curl.exe -i -X PUT http://localhost:8080/tasks/fake-task -H "Content-Type: application/json" --data-binary "@-"
+```
+
+## 39. Фильтрация по неизвестному статусу
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?status=UNKNOWN"
+```
+
+## 40. Передача неизвестного query-параметра
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?unknown=value"
+```
+
+## 41. Повторная передача одного query-параметра
+
+Ожидаемый результат: `400 Bad Request`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?status=OPEN&status=DONE"
+```
+
+## 42. Отправка слишком большого тела запроса
+
+Ожидаемый результат: `413 Payload Too Large`.
+
+```powershell
+$body = '{"name":"' + ('A' * 1100000) + '"}'
+```
+
+```powershell
+$body | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Фильтр `RequestSizeFilter` должен отклонить запрос.
+
+## 43. Удаление проекта после завершения всех задач
+
+Ожидаемый результат: `204 No Content`.
+
+```powershell
+curl.exe -i -X DELETE "http://localhost:8080/projects/$projectId"
+```
+
+# Часть 3. Проверки связей и транзакций
+
+## 44. Проверка связи проекта с его задачами
+
+Создайте новый проект.
+
+Ожидаемый результат: `201 Created`.
+
+```powershell
+'{"name":"Relationship Test Project"}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Сохраните его ID:
+
+```powershell
+$relationProjectId = "ВСТАВЬТЕ_ID_НОВОГО_ПРОЕКТА"
+```
+
+Создайте первую задачу:
+
+```powershell
+@{title="Relationship Bug"; projectId=$relationProjectId; type="BugTask"; severity="High"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Создайте вторую задачу:
+
+```powershell
+@{title="Relationship Feature"; projectId=$relationProjectId; type="FeatureTask"; storyPoints=3} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Получите проект.
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/projects/$relationProjectId"
+```
+
+## 45. Проверка переноса задачи между проектами
+
+Создайте второй проект.
+
+Ожидаемый результат: `201 Created`.
+
+```powershell
+'{"name":"Second Transfer Project"}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Сохраните его ID:
+
+```powershell
+$project2Id = "ВСТАВЬТЕ_ID_ВТОРОГО_ПРОЕКТА"
+```
+
+Создайте в первом проекте новую открытую задачу:
+
+```powershell
+@{title="Task To Move"; projectId=$relationProjectId; type="BugTask"; severity="Medium"} | ConvertTo-Json -Compress | curl.exe -i http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Сохраните ID задачи:
+
+```powershell
+$moveTaskId = "ВСТАВЬТЕ_ID_ЗАДАЧИ"
+```
+
+Перенесите задачу во второй проект.
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+@{projectId=$project2Id} | ConvertTo-Json -Compress | curl.exe -i -X PATCH "http://localhost:8080/tasks/$moveTaskId/project" -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Проверьте задачу:
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks/$moveTaskId"
+```
+
+Проверьте первый проект:
+
+```powershell
+curl.exe -i "http://localhost:8080/projects/$relationProjectId"
+```
+
+Проверьте второй проект:
+
+```powershell
+curl.exe -i "http://localhost:8080/projects/$project2Id"
+```
+
+## 46. Проверка отсутствия частичных изменений при ошибке переноса
+
+Попробуйте перенести задачу в несуществующий проект.
+
+Ожидаемый результат: `404 Not Found`.
+
+```powershell
+'{"projectId":"fake-project"}' | curl.exe -i -X PATCH "http://localhost:8080/tasks/$moveTaskId/project" -H "Content-Type: application/json" --data-binary "@-"
+```
+
+После ошибки снова получите задачу:
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks/$moveTaskId"
+```
+
+Получите второй проект:
+
+```powershell
+curl.exe -i "http://localhost:8080/projects/$project2Id"
+```
+
+## 47. Проверка списка из нескольких десятков задач
+
+Создайте отдельный проект:
+
+```powershell
+'{"name":"Many Tasks Test Project"}' | curl.exe -i http://localhost:8080/projects -H "Content-Type: application/json" --data-binary "@-"
+```
+
+Сохраните его ID:
+
+```powershell
+$manyTasksProjectId = "ВСТАВЬТЕ_ID_ПРОЕКТА"
+```
+
+Создайте 30 задач. Команда выполняется одной строкой:
+
+```powershell
+1..30 | ForEach-Object { @{title="Performance Task $_"; projectId=$manyTasksProjectId; type="BugTask"; severity="Low"} | ConvertTo-Json -Compress | curl.exe -s -X POST http://localhost:8080/tasks -H "Content-Type: application/json" --data-binary "@-" }
+```
+
+Получите список задач проекта.
+
+Ожидаемый результат: `200 OK`.
+
+```powershell
+curl.exe -i "http://localhost:8080/tasks?projectId=$manyTasksProjectId"
+```
